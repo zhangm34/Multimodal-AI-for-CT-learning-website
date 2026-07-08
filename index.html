@@ -1,0 +1,2133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Multimodal AI for Tumor Detection with CT Scans and Clinical Notes</title>
+  <style>
+    :root {
+      --ink: #1e2630;
+      --muted: #5e6b77;
+      --line: #d7dde3;
+      --paper: #fbfcfd;
+      --panel: #ffffff;
+      --blue: #1f6fb2;
+      --teal: #087f8c;
+      --green: #2f7d32;
+      --amber: #9a6700;
+      --red: #b3261e;
+      --lav: #5d5f9f;
+      --soft-blue: #eaf3fb;
+      --soft-teal: #e7f6f7;
+      --soft-green: #ecf6ee;
+      --soft-amber: #fff4d8;
+      --soft-red: #fdecea;
+      --shadow: 0 10px 28px rgba(31, 45, 61, 0.08);
+      --radius: 8px;
+      --sidebar: 290px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+      line-height: 1.58;
+    }
+
+    a { color: var(--blue); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: var(--sidebar) minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    aside {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow: auto;
+      background: #16202a;
+      color: #eef5fb;
+      padding: 22px 18px;
+      border-right: 1px solid #0f1720;
+    }
+
+    .brand {
+      font-weight: 760;
+      font-size: 1.05rem;
+      line-height: 1.25;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      color: #b7c5d1;
+      font-size: 0.86rem;
+      margin-bottom: 18px;
+    }
+
+    .search {
+      width: 100%;
+      border: 1px solid #354352;
+      background: #0f1720;
+      color: white;
+      border-radius: 6px;
+      padding: 10px 11px;
+      margin: 6px 0 16px;
+      outline: none;
+    }
+
+    .search-count {
+      color: #b7c5d1;
+      font-size: 0.78rem;
+      min-height: 1.1rem;
+      margin: -8px 2px 10px;
+    }
+
+    nav a {
+      display: block;
+      color: #dbe7f0;
+      padding: 7px 8px;
+      border-radius: 6px;
+      font-size: 0.92rem;
+    }
+
+    nav a.active,
+    nav a:hover {
+      background: #273545;
+      text-decoration: none;
+    }
+
+    main {
+      max-width: 1180px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 28px 34px 70px;
+    }
+
+    .hero {
+      background:
+        linear-gradient(135deg, rgba(31,111,178,0.12), rgba(8,127,140,0.10)),
+        var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: clamp(24px, 4vw, 44px);
+      margin-bottom: 28px;
+    }
+
+    h1 {
+      margin: 0 0 14px;
+      font-size: clamp(2rem, 4vw, 3.35rem);
+      line-height: 1.05;
+      letter-spacing: 0;
+    }
+
+    .lead {
+      font-size: 1.12rem;
+      max-width: 860px;
+      color: #324252;
+      margin: 0 0 20px;
+    }
+
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: #34495b;
+      border-radius: 999px;
+      padding: 7px 11px;
+      font-size: 0.86rem;
+      font-weight: 650;
+    }
+
+    section {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 26px;
+      margin: 22px 0;
+    }
+
+    h2 {
+      font-size: 1.65rem;
+      line-height: 1.22;
+      margin: 0 0 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    h3 {
+      font-size: 1.16rem;
+      margin: 24px 0 8px;
+      line-height: 1.32;
+    }
+
+    h4 {
+      font-size: 1rem;
+      margin: 16px 0 6px;
+    }
+
+    p { margin: 0 0 12px; }
+
+    ul, ol { padding-left: 22px; margin: 8px 0 14px; }
+    li { margin: 6px 0; }
+
+    .grid {
+      display: grid;
+      gap: 16px;
+    }
+
+    .two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+    .card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 15px;
+      background: #fff;
+    }
+
+    .card h3, .card h4 { margin-top: 0; }
+
+    .callout {
+      border-left: 5px solid var(--blue);
+      background: var(--soft-blue);
+      border-radius: 6px;
+      padding: 14px 16px;
+      margin: 16px 0;
+    }
+
+    .callout.warning {
+      border-left-color: var(--amber);
+      background: var(--soft-amber);
+    }
+
+    .callout.danger {
+      border-left-color: var(--red);
+      background: var(--soft-red);
+    }
+
+    .callout.good {
+      border-left-color: var(--green);
+      background: var(--soft-green);
+    }
+
+    .callout strong {
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      margin: 14px 0 18px;
+      background: #fff;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 760px;
+    }
+
+    th, td {
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+      text-align: left;
+    }
+
+    th {
+      background: #eef3f7;
+      font-size: 0.86rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    .workflow {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(150px, 1fr));
+      gap: 12px;
+      margin: 18px 0;
+      counter-reset: step;
+    }
+
+    .step {
+      position: relative;
+      min-height: 118px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fff;
+      padding: 14px 13px 13px;
+    }
+
+    .step:before {
+      counter-increment: step;
+      content: counter(step);
+      display: inline-grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--teal);
+      color: white;
+      font-weight: 760;
+      margin-bottom: 9px;
+    }
+
+    .step h4 {
+      margin: 0 0 5px;
+      font-size: 0.98rem;
+    }
+
+    .step p {
+      font-size: 0.91rem;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .flowline {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(130px, 1fr));
+      gap: 8px;
+      align-items: stretch;
+      margin: 14px 0 18px;
+    }
+
+    .node {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fff;
+      padding: 12px;
+      text-align: center;
+      font-weight: 700;
+      min-height: 66px;
+      display: grid;
+      place-items: center;
+    }
+
+    .node.blue { background: var(--soft-blue); color: #174e7a; }
+    .node.teal { background: var(--soft-teal); color: #075b64; }
+    .node.green { background: var(--soft-green); color: #245e27; }
+    .node.amber { background: var(--soft-amber); color: #6b4a00; }
+
+    .edu-figure {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fff;
+      padding: 14px;
+      margin: 16px 0;
+    }
+
+    .edu-figure svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .caption {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin: 8px 2px 0;
+    }
+
+    .example-box {
+      border: 1px solid #b8d6ea;
+      background: #f4f9fd;
+      border-radius: var(--radius);
+      padding: 14px;
+      margin: 12px 0;
+    }
+
+    .mini-math {
+      font-family: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+      background: #eef3f7;
+      border-radius: 6px;
+      padding: 2px 6px;
+      white-space: nowrap;
+    }
+
+    pre {
+      background: #101820;
+      color: #e8f0f5;
+      border-radius: var(--radius);
+      padding: 16px;
+      overflow-x: auto;
+      font-size: 0.89rem;
+      line-height: 1.5;
+      border: 1px solid #0b1117;
+    }
+
+    code {
+      font-family: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+      font-size: 0.92em;
+    }
+
+    .tag {
+      display: inline-block;
+      border-radius: 999px;
+      padding: 2px 8px;
+      background: #eef3f7;
+      color: #405060;
+      font-size: 0.78rem;
+      font-weight: 700;
+      margin: 2px;
+      white-space: nowrap;
+    }
+
+    .decision {
+      border-left: 5px solid var(--lav);
+      background: #f1f1fb;
+      padding: 13px 15px;
+      border-radius: 6px;
+      margin: 11px 0;
+    }
+
+    .source-list {
+      columns: 2;
+      column-gap: 28px;
+      padding-left: 20px;
+    }
+
+    .source-list li { break-inside: avoid; }
+
+    .glossary {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .term {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 12px;
+      background: #fff;
+    }
+
+    .term strong { color: #132534; }
+
+    .small { font-size: 0.9rem; color: var(--muted); }
+
+    section[hidden] { display: none; }
+
+    .top-link {
+      display: inline-block;
+      margin-top: 12px;
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+
+    @media (max-width: 980px) {
+      .layout { grid-template-columns: 1fr; }
+      aside {
+        position: relative;
+        height: auto;
+        max-height: none;
+      }
+      nav {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 4px;
+      }
+      main { padding: 20px 14px 44px; }
+      .two, .three, .four, .workflow, .flowline, .glossary {
+        grid-template-columns: 1fr;
+      }
+      .source-list { columns: 1; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside>
+      <div class="brand">CT + Notes Tumor AI Guide</div>
+      <div class="subtitle">Workflow-based beginner website for multimodal medical AI.</div>
+      <input class="search" id="filter" type="search" placeholder="Search topics">
+      <div class="search-count" id="search-count" aria-live="polite"></div>
+      <nav id="toc" aria-label="Main navigation">
+        <a href="#intro">1. Introduction</a>
+        <a href="#ct-foundations">2. CT Imaging Knowledge</a>
+        <a href="#text-foundations">3. Medical Text Knowledge</a>
+        <a href="#formats">4. Data Formats</a>
+        <a href="#processing">5. Data Processing Workflow</a>
+        <a href="#dl-background">6. Deep Learning Background</a>
+        <a href="#cnn-intro">7. CNNs From Scratch</a>
+        <a href="#vit-intro">8. Vision Transformers</a>
+        <a href="#model-families">9. Current Model Families</a>
+        <a href="#multimodal">10. CT + Notes Fusion</a>
+        <a href="#choose-model">11. How to Choose a Model</a>
+        <a href="#project">12. Example Project</a>
+        <a href="#evaluation">13. Evaluation and Interpretation</a>
+        <a href="#roadmap">14. Learning Roadmap</a>
+        <a href="#glossary">15. Glossary</a>
+        <a href="#sources">Sources</a>
+      </nav>
+    </aside>
+
+    <main id="top">
+      <div class="hero">
+        <h1>Multimodal AI for Tumor Detection Using CT Scans and Clinical Notes</h1>
+        <p class="lead">
+          A beginner-friendly, workflow-based guide for building a tumor-related disease classifier from CT images,
+          radiology reports, clinical notes, and structured patient metadata. It assumes basic Python knowledge, but
+          no prior background in medical imaging, CNNs, Transformers, clinical language modeling, or multimodal learning.
+        </p>
+        <div class="meta-row">
+          <span class="pill">Example task: CT + notes tumor disease detection</span>
+          <span class="pill">Single HTML file</span>
+          <span class="pill">Beginner notes and workflow diagrams</span>
+          <span class="pill">Current sources linked throughout</span>
+        </div>
+        <div class="callout warning">
+          <strong>Educational scope</strong>
+          This guide teaches concepts and research workflows. It is not medical advice, and a model trained from this
+          guide is not a clinical device. Real clinical deployment requires institutional approval, privacy review,
+          clinical validation, regulatory review, monitoring, and clinician oversight.
+        </div>
+      </div>
+
+      <section id="intro" data-title="Introduction">
+        <h2>1. Introduction</h2>
+        <p>
+          Computed tomography, usually called CT, uses X-rays collected from many angles to reconstruct cross-sectional
+          images of the body. CT can show anatomy in thin slices and can be reconstructed as a 3D volume. Cancer centers
+          and radiology education sources describe CT as a common tool for finding, staging, and monitoring tumors,
+          especially when anatomy, lesion size, enhancement pattern, or spread to nearby structures matters
+          (<a href="https://www.cancer.gov/about-cancer/diagnosis-staging/ct-scans-fact-sheet" target="_blank" rel="noreferrer">NCI CT fact sheet</a>,
+          <a href="https://www.radiologyinfo.org/en/info/bodyct" target="_blank" rel="noreferrer">RadiologyInfo body CT</a>).
+        </p>
+
+        <div class="grid two">
+          <div class="card">
+            <h3>Why CT helps tumor detection</h3>
+            <ul>
+              <li>It captures internal anatomy without surgery.</li>
+              <li>It measures tissue density in Hounsfield Units, which helps distinguish air, fat, soft tissue, bone, blood, and contrast enhancement.</li>
+              <li>It supports thin-slice 3D review, so a lesion can be followed across neighboring slices.</li>
+              <li>Contrast-enhanced CT can reveal vascularity and lesion enhancement patterns that are important for many tumor types.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Why notes add information</h3>
+            <ul>
+              <li>A radiology report may state the radiologist's impression, comparison with prior scans, and follow-up recommendation.</li>
+              <li>Clinical notes may mention symptoms, prior cancer, smoking history, biopsy plans, surgery, chemotherapy, or lab abnormalities.</li>
+              <li>Structured EHR fields can add age, sex, lab values, ICD codes, procedure dates, or cancer history.</li>
+              <li>Text can also be risky: it may leak the answer if it includes pathology results or future treatment decisions.</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3>What multimodal learning means here</h3>
+        <p>
+          A modality is a type of information. In this project, the image modality is the CT scan, the text modality is
+          clinical language such as reports or notes, and the tabular modality is structured metadata. Multimodal learning
+          means training a model that uses more than one of these inputs. A simple example is: encode the CT volume into
+          an image embedding, encode the radiology impression into a text embedding, concatenate both embeddings with
+          patient metadata, then train a classifier.
+        </p>
+
+        <div class="flowline" aria-label="High-level multimodal workflow">
+          <div class="node blue">CT scan</div>
+          <div class="node teal">Radiology report</div>
+          <div class="node amber">Clinical notes + metadata</div>
+          <div class="node green">Fusion model</div>
+          <div class="node">Tumor-related prediction</div>
+        </div>
+
+        <div class="callout">
+          <strong>Example task</strong>
+          Classify whether a patient has a tumor-related disease using a CT scan together with the radiology impression,
+          clinical history, and structured metadata. The first beginner baseline should compare CT-only, notes-only, and
+          CT+notes models before trying advanced fusion.
+        </div>
+        <a class="top-link" href="#top">Back to top</a>
+      </section>
+
+      <section id="ct-foundations" data-title="Foundational CT Imaging Knowledge">
+        <h2>2. Foundational CT Imaging Knowledge</h2>
+
+        <h3>Core CT terms</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Term</th>
+                <th>Beginner explanation</th>
+                <th>Why it matters for AI</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>CT volume</td>
+                <td>A stack of CT slices that together represent a 3D body region.</td>
+                <td>A tumor may be hard to recognize on one slice but clear across several slices.</td>
+              </tr>
+              <tr>
+                <td>Slice</td>
+                <td>One 2D cross-section from the CT volume.</td>
+                <td>2D CNNs process slices independently unless you add slice context.</td>
+              </tr>
+              <tr>
+                <td>Voxel</td>
+                <td>A 3D pixel. It has width, height, and depth.</td>
+                <td>Voxel spacing affects apparent tumor size and model consistency.</td>
+              </tr>
+              <tr>
+                <td>Hounsfield Unit</td>
+                <td>A CT intensity scale where air is about -1000 HU and water is about 0 HU.</td>
+                <td>HU clipping and windowing make tissue contrast easier for models and humans to use.</td>
+              </tr>
+              <tr>
+                <td>Spacing</td>
+                <td>The real-world distance between neighboring voxels, usually in millimeters.</td>
+                <td>Deep learning models need consistent scale across scanners and protocols.</td>
+              </tr>
+              <tr>
+                <td>Slice thickness</td>
+                <td>The physical thickness represented by a slice.</td>
+                <td>Thick slices can hide small tumors and create partial-volume effects.</td>
+              </tr>
+              <tr>
+                <td>Orientation</td>
+                <td>How image axes map to patient anatomy: left-right, front-back, head-foot.</td>
+                <td>Misinterpreting orientation can flip anatomy or misalign masks and labels.</td>
+              </tr>
+              <tr>
+                <td>Contrast phase</td>
+                <td>Timing after contrast injection, such as arterial, portal venous, delayed, or non-contrast.</td>
+                <td>Some tumors are visible only in certain phases; mixing phases can confuse a model.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>How a CT volume is built</h3>
+        <p>
+          A CT volume is a stack of slices. Each slice is a 2D grid of pixels, and each pixel becomes a voxel when it is
+          assigned a slice thickness or distance to the next slice. If a volume has shape
+          <span class="mini-math">512 x 512 x 240</span>, that means 512 rows, 512 columns, and 240 slices. If spacing is
+          <span class="mini-math">0.7 x 0.7 x 1.5 mm</span>, then one voxel covers 0.7 mm left-right, 0.7 mm front-back,
+          and 1.5 mm head-foot.
+        </p>
+
+        <div class="edu-figure" role="img" aria-label="Diagram showing CT slices stacked into a 3D volume and voxels inside a slice">
+          <svg viewBox="0 0 920 300" xmlns="http://www.w3.org/2000/svg">
+            <rect x="0" y="0" width="920" height="300" fill="#ffffff"/>
+            <text x="34" y="38" font-size="22" font-weight="700" fill="#1e2630">CT volume = stacked slices</text>
+            <g transform="translate(45 72)">
+              <rect x="90" y="46" width="180" height="130" rx="6" fill="#eaf3fb" stroke="#1f6fb2"/>
+              <rect x="72" y="34" width="180" height="130" rx="6" fill="#f7fbff" stroke="#1f6fb2"/>
+              <rect x="54" y="22" width="180" height="130" rx="6" fill="#ffffff" stroke="#1f6fb2"/>
+              <circle cx="160" cy="90" r="18" fill="#fdecea" stroke="#b3261e" stroke-width="3"/>
+              <text x="78" y="196" font-size="15" fill="#405060">A lesion may appear across several neighboring slices.</text>
+            </g>
+            <g transform="translate(470 70)">
+              <text x="0" y="-8" font-size="17" font-weight="700" fill="#1e2630">One slice is a grid</text>
+              <rect x="0" y="20" width="170" height="170" fill="#fbfcfd" stroke="#5e6b77"/>
+              <g stroke="#d7dde3">
+                <line x1="34" y1="20" x2="34" y2="190"/><line x1="68" y1="20" x2="68" y2="190"/>
+                <line x1="102" y1="20" x2="102" y2="190"/><line x1="136" y1="20" x2="136" y2="190"/>
+                <line x1="0" y1="54" x2="170" y2="54"/><line x1="0" y1="88" x2="170" y2="88"/>
+                <line x1="0" y1="122" x2="170" y2="122"/><line x1="0" y1="156" x2="170" y2="156"/>
+              </g>
+              <rect x="68" y="88" width="34" height="34" fill="#e7f6f7" stroke="#087f8c" stroke-width="3"/>
+              <text x="0" y="216" font-size="15" fill="#405060">A voxel is one grid cell plus slice depth.</text>
+            </g>
+            <g transform="translate(715 102)">
+              <path d="M0 90 L80 90 L115 50 L35 50 Z" fill="#ecf6ee" stroke="#2f7d32"/>
+              <path d="M80 90 L80 10 L115 -30 L115 50 Z" fill="#d9efdd" stroke="#2f7d32"/>
+              <path d="M0 90 L35 50 L35 -30 L0 10 Z" fill="#f5fbf6" stroke="#2f7d32"/>
+              <path d="M0 10 L80 10 L115 -30 L35 -30 Z" fill="#ffffff" stroke="#2f7d32"/>
+              <text x="-10" y="128" font-size="15" fill="#405060">Voxel spacing controls real-world scale.</text>
+            </g>
+          </svg>
+          <p class="caption">Figure: CT data is volumetric. A model must either use slices carefully or learn directly from 3D structure.</p>
+        </div>
+
+        <h3>Concrete CT examples</h3>
+        <div class="grid two">
+          <div class="example-box">
+            <h4>Example: anisotropic spacing</h4>
+            <p>
+              Suppose Scan A has spacing <span class="mini-math">0.7 x 0.7 x 1.0 mm</span> and Scan B has spacing
+              <span class="mini-math">0.7 x 0.7 x 5.0 mm</span>. A 10 mm tumor appears across about 10 slices in Scan A
+              but only about 2 slices in Scan B. If you train without recording spacing, the model may confuse scanner
+              protocol with tumor biology.
+            </p>
+          </div>
+          <div class="example-box">
+            <h4>Example: HU conversion</h4>
+            <p>
+              CT DICOM pixels are often stored as raw numbers. A common conversion is
+              <span class="mini-math">HU = stored_value x RescaleSlope + RescaleIntercept</span>. If the intercept is
+              <span class="mini-math">-1024</span>, a stored value of <span class="mini-math">1024</span> becomes
+              <span class="mini-math">0 HU</span>, approximately water.
+            </p>
+          </div>
+          <div class="example-box">
+            <h4>Example: windowing</h4>
+            <p>
+              A lung window might clip a broad low-density range to show air-filled lung and nodules. A soft-tissue
+              window uses a narrower range to show organs, lymph nodes, and masses. For AI, you can train with one window,
+              multiple window channels, or raw clipped HU values depending on anatomy.
+            </p>
+          </div>
+          <div class="example-box">
+            <h4>Example: orientation</h4>
+            <p>
+              A CT viewer may display axial slices from feet-to-head or head-to-feet. NIfTI files may use orientation
+              codes such as RAS or LPS. If images and segmentation masks use different orientation conventions, the mask
+              can appear shifted or flipped even when both files load without an error.
+            </p>
+          </div>
+        </div>
+
+        <div class="edu-figure" role="img" aria-label="Diagram comparing CT windowing settings">
+          <svg viewBox="0 0 920 260" xmlns="http://www.w3.org/2000/svg">
+            <rect width="920" height="260" fill="#ffffff"/>
+            <text x="34" y="36" font-size="22" font-weight="700" fill="#1e2630">Windowing: choose the HU range the model sees clearly</text>
+            <line x1="70" y1="138" x2="850" y2="138" stroke="#5e6b77" stroke-width="3"/>
+            <g font-size="13" fill="#405060">
+              <text x="48" y="165">-1000 air</text>
+              <text x="238" y="165">-100 fat</text>
+              <text x="430" y="165">0 water</text>
+              <text x="590" y="165">40 soft tissue</text>
+              <text x="775" y="165">1000+ bone</text>
+            </g>
+            <g>
+              <rect x="70" y="82" width="330" height="34" rx="6" fill="#eaf3fb" stroke="#1f6fb2"/>
+              <text x="92" y="105" font-size="15" font-weight="700" fill="#174e7a">Lung-style window: low HU detail</text>
+              <rect x="420" y="82" width="160" height="34" rx="6" fill="#ecf6ee" stroke="#2f7d32"/>
+              <text x="440" y="105" font-size="15" font-weight="700" fill="#245e27">Soft tissue</text>
+              <rect x="610" y="82" width="240" height="34" rx="6" fill="#fff4d8" stroke="#9a6700"/>
+              <text x="635" y="105" font-size="15" font-weight="700" fill="#6b4a00">Bone/high density</text>
+            </g>
+            <text x="70" y="214" font-size="15" fill="#405060">A beginner model might use 3 channels: lung-window image, soft-tissue-window image, and bone-window image.</text>
+          </svg>
+          <p class="caption">Figure: CT values cover a wide physical range. Windowing maps selected HU ranges into useful model inputs.</p>
+        </div>
+
+        <p>
+          CT is naturally 3D because each scan is a volume, not a single photograph. A radiologist scrolls through
+          slices and mentally integrates anatomy across space. A model can do something similar with a 3D CNN or
+          Transformer, or approximate it with 2.5D inputs that combine neighboring slices.
+        </p>
+
+        <div class="callout">
+          <strong>Beginner note</strong>
+          Do not treat CT like ordinary RGB images at first. CT images have physical units, spacing, orientation,
+          acquisition protocols, and metadata that influence meaning.
+        </div>
+
+        <h3>Why tumor detection is hard</h3>
+        <div class="grid three">
+          <div class="card">
+            <h4>Small or subtle tumors</h4>
+            <p>Small lesions may occupy only a few voxels. Partial-volume effects can blur their borders.</p>
+          </div>
+          <div class="card">
+            <h4>Location variability</h4>
+            <p>Tumors can occur in organs, lymph nodes, bone, lung, or soft tissue. Local anatomy changes the visual pattern.</p>
+          </div>
+          <div class="card">
+            <h4>Contrast timing</h4>
+            <p>Enhancement changes over time, so the same tumor can look different in arterial and venous phases.</p>
+          </div>
+          <div class="card">
+            <h4>Scanner differences</h4>
+            <p>Reconstruction kernel, dose, slice thickness, and manufacturer can shift image appearance.</p>
+          </div>
+          <div class="card">
+            <h4>Artifacts</h4>
+            <p>Motion, metal implants, noise, and beam-hardening artifacts can imitate or obscure disease.</p>
+          </div>
+          <div class="card">
+            <h4>Labels and imbalance</h4>
+            <p>Tumor-positive cases may be rare, and weak labels from reports can be noisy or temporally mismatched.</p>
+          </div>
+        </div>
+        <p class="small">
+          Tools such as MONAI and TorchIO include medical-image transforms for spacing, orientation, intensity scaling,
+          cropping, and augmentation
+          (<a href="https://docs.monai.io/" target="_blank" rel="noreferrer">MONAI docs</a>,
+          <a href="https://torchio.readthedocs.io/" target="_blank" rel="noreferrer">TorchIO docs</a>).
+        </p>
+        <a class="top-link" href="#top">Back to top</a>
+      </section>
+
+      <section id="text-foundations" data-title="Medical Text Knowledge">
+        <h2>3. Medical Text Knowledge</h2>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Text source</th>
+                <th>What it usually contains</th>
+                <th>Usefulness for tumor AI</th>
+                <th>Leakage risk</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Radiology report</td>
+                <td>Indication, technique, findings, impression, comparisons, recommendations.</td>
+                <td>Often directly describes lesions, tumor suspicion, staging, and follow-up.</td>
+                <td>High if the label is derived from the same report text.</td>
+              </tr>
+              <tr>
+                <td>Clinical note</td>
+                <td>Symptoms, exam, history, assessment, plan, medications, prior disease.</td>
+                <td>Adds context not visible on CT, such as cancer history or symptom timeline.</td>
+                <td>Moderate to high if notes occur after diagnosis or treatment.</td>
+              </tr>
+              <tr>
+                <td>Pathology report</td>
+                <td>Biopsy or surgical diagnosis, tumor type, grade, margins, biomarkers.</td>
+                <td>Strong reference standard for many tumor labels.</td>
+                <td>Very high if used as input for a prediction that should happen before biopsy.</td>
+              </tr>
+              <tr>
+                <td>Discharge summary</td>
+                <td>Hospital course, final diagnoses, procedures, follow-up plans.</td>
+                <td>Useful for retrospective labels and outcomes.</td>
+                <td>High for early-detection tasks because it may summarize the final answer.</td>
+              </tr>
+              <tr>
+                <td>Structured EHR data</td>
+                <td>Age, sex, labs, diagnosis codes, procedures, medications, encounter dates.</td>
+                <td>Useful for risk factors, metadata, and label definitions.</td>
+                <td>Depends on time window and whether codes occur before or after imaging.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>What notes can add</h3>
+        <ul>
+          <li><strong>Symptoms:</strong> weight loss, cough, abdominal pain, hematuria, neurologic deficits.</li>
+          <li><strong>Prior cancer history:</strong> previous malignancy changes pre-test probability and differential diagnosis.</li>
+          <li><strong>Radiology impression:</strong> short, high-value summary of suspected disease.</li>
+          <li><strong>Follow-up recommendations:</strong> biopsy, MRI, PET/CT, interval CT, or oncology referral.</li>
+          <li><strong>Biopsy and treatment plans:</strong> useful as labels or outcomes, but often not valid as model inputs for early prediction.</li>
+        </ul>
+
+        <h3>Common clinical NLP problems</h3>
+        <div class="grid two">
+          <div class="card">
+            <h4>Language problems</h4>
+            <ul>
+              <li>Abbreviations: "mets" can mean metastases, but context matters.</li>
+              <li>Negation: "no lung mass" should not be read as positive for mass.</li>
+              <li>Uncertainty: "suspicious for malignancy" is not the same as confirmed malignancy.</li>
+              <li>Copied text: old history can be repeated in newer notes.</li>
+              <li>Missing information: absence of a term does not prove absence of disease.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h4>Modeling problems</h4>
+            <ul>
+              <li>Label leakage from future reports, pathology, treatment, billing codes, or outcome summaries.</li>
+              <li>Shortcut learning from hospital names, scanner protocols, templates, or note sections.</li>
+              <li>Vocabulary mismatch between general BERT and clinical/radiology language.</li>
+              <li>Temporal mismatch when CT, notes, and labels are not from the same clinical episode.</li>
+            </ul>
+          </div>
+        </div>
+
+        <p>
+          Clinical language models such as ClinicalBERT, BioBERT, and PubMedBERT were created because biomedical and
+          clinical language differs from general internet text
+          (<a href="https://aclanthology.org/W19-1909/" target="_blank" rel="noreferrer">ClinicalBERT</a>,
+          <a href="https://academic.oup.com/bioinformatics/article/36/4/1234/5566506" target="_blank" rel="noreferrer">BioBERT</a>,
+          <a href="https://aclanthology.org/2021.acl-long.385/" target="_blank" rel="noreferrer">PubMedBERT</a>).
+        </p>
+        <a class="top-link" href="#top">Back to top</a>
+      </section>
+
+      <section id="formats" data-title="Data Formats">
+        <h2>4. Data Formats</h2>
+        <p>
+          Medical AI projects usually start with files and tables collected for clinical care, not for machine learning.
+          Format decisions affect privacy, reproducibility, preprocessing, and leakage control.
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Format</th>
+                <th>Used for</th>
+                <th>Strengths</th>
+                <th>Weaknesses</th>
+                <th>Beginner advice</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>DICOM</td>
+                <td>Clinical CT images and metadata.</td>
+                <td>Standard clinical format with acquisition metadata, patient/study/series hierarchy, and scanner fields.</td>
+                <td>Many files per scan; metadata may contain protected health information; orientation and rescale fields must be handled correctly.</td>
+                <td>Keep original DICOM read-only; convert a de-identified copy for modeling.</td>
+              </tr>
+              <tr>
+                <td>NIfTI</td>
+                <td>Research 3D volumes and masks.</td>
+                <td>One or a few files per volume; common in neuroimaging and medical AI; stores affine geometry.</td>
+                <td>Less clinical metadata than DICOM; conversion choices matter.</td>
+                <td>Good beginner working format after DICOM conversion.</td>
+              </tr>
+              <tr>
+                <td>HDF5</td>
+                <td>Large arrays and preprocessed tensors.</td>
+                <td>Efficient for chunked arrays and repeated training reads.</td>
+                <td>Can hide provenance and is harder to inspect manually.</td>
+                <td>Use only after preprocessing is stable.</td>
+              </tr>
+              <tr>
+                <td>NRRD/MHA</td>
+                <td>3D medical images and segmentation masks.</td>
+                <td>Readable by ITK/SimpleITK tools; common in segmentation workflows.</td>
+                <td>Less universal in deep learning examples than NIfTI.</td>
+                <td>Fine if your dataset or annotation tool uses it.</td>
+              </tr>
+              <tr>
+                <td>PNG/JPEG slices</td>
+                <td>2D previews or exported slices.</td>
+                <td>Easy to view and use with 2D computer vision code.</td>
+                <td>Can lose HU values, spacing, orientation, and metadata; JPEG compression can add artifacts.</td>
+                <td>Avoid as the main training format unless you know exactly how it was exported.</td>
+              </tr>
+              <tr>
+                <td>TXT/CSV/JSON</td>
+                <td>Reports, note sections, labels, metadata.</td>
+                <td>Simple, inspectable, easy to load with Python.</td>
+                <td>Can mix time points and patient identifiers if not organized carefully.</td>
+                <td>Store one row per patient-study or patient-series with explicit dates and source fields.</td>
+              </tr>
+              <tr>
+                <td>EHR tables</td>
+                <td>Encounters, labs, diagnoses, medications, procedures.</td>
+                <td>Rich longitudinal information.</td>
+                <td>Complex joins and time windows; heavy leakage risk.</td>
+                <td>Define a prediction time, then only include data available before that time.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>How image formats relate to each other</h3>
+        <p>
+          A common research workflow is to keep raw DICOM in a protected archive, create a de-identified working copy,
+          convert each CT series into a NIfTI volume, and store a clean CSV or JSON table that links the image, text,
+          metadata, and label. The table is just as important as the image file because it defines what each row means.
+        </p>
+
+        <div class="edu-figure" role="img" aria-label="Diagram showing DICOM to NIfTI conversion and linked text tables">
+          <svg viewBox="0 0 940 360" xmlns="http://www.w3.org/2000/svg">
+            <rect width="940" height="360" fill="#ffffff"/>
+            <text x="34" y="38" font-size="22" font-weight="700" fill="#1e2630">Practical data organization</text>
+            <g transform="translate(40 72)">
+              <rect width="190" height="210" rx="8" fill="#eaf3fb" stroke="#1f6fb2"/>
+              <text x="18" y="32" font-size="17" font-weight="700" fill="#174e7a">Raw DICOM</text>
+              <text x="18" y="64" font-size="14" fill="#405060">Patient</text>
+              <text x="36" y="91" font-size="14" fill="#405060">Study</text>
+              <text x="54" y="118" font-size="14" fill="#405060">Series</text>
+              <text x="72" y="145" font-size="14" fill="#405060">slice001.dcm</text>
+              <text x="72" y="170" font-size="14" fill="#405060">slice002.dcm</text>
+              <text x="72" y="195" font-size="14" fill="#405060">...</text>
+            </g>
+            <path d="M250 176 H350" stroke="#5e6b77" stroke-width="3" marker-end="url(#arrow)"/>
+            <g transform="translate(370 72)">
+              <rect width="190" height="210" rx="8" fill="#ecf6ee" stroke="#2f7d32"/>
+              <text x="18" y="32" font-size="17" font-weight="700" fill="#245e27">NIfTI volume</text>
+              <text x="18" y="68" font-size="14" fill="#405060">study_001_ct.nii.gz</text>
+              <text x="18" y="102" font-size="14" fill="#405060">3D array</text>
+              <text x="18" y="128" font-size="14" fill="#405060">affine geometry</text>
+              <text x="18" y="154" font-size="14" fill="#405060">spacing/orientation</text>
+              <text x="18" y="180" font-size="14" fill="#405060">optional mask.nii.gz</text>
+            </g>
+            <path d="M580 176 H680" stroke="#5e6b77" stroke-width="3" marker-end="url(#arrow)"/>
+            <g transform="translate(700 72)">
+              <rect width="200" height="210" rx="8" fill="#fff4d8" stroke="#9a6700"/>
+              <text x="18" y="32" font-size="17" font-weight="700" fill="#6b4a00">Index table</text>
+              <text x="18" y="68" font-size="14" fill="#405060">patient_id</text>
+              <text x="18" y="94" font-size="14" fill="#405060">study_id</text>
+              <text x="18" y="120" font-size="14" fill="#405060">image_path</text>
+              <text x="18" y="146" font-size="14" fill="#405060">report_path</text>
+              <text x="18" y="172" font-size="14" fill="#405060">metadata</text>
+              <text x="18" y="198" font-size="14" fill="#405060">label</text>
+            </g>
+            <defs>
+              <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+                <path d="M0,0 L0,6 L9,3 z" fill="#5e6b77"/>
+              </marker>
+            </defs>
+          </svg>
+          <p class="caption">Figure: DICOM is often the clinical source, NIfTI is often the modeling volume, and CSV/JSON tables connect images to notes and labels.</p>
+        </div>
+
+        <h3>Example folder layout</h3>
+        <p>
+          Beginners often lose track of which note belongs to which scan. A clear patient-study layout prevents many
+          avoidable mistakes.
+        </p>
+        <pre><code>dataset/
+  raw_dicom_protected/                 # restricted access, not used directly by training
+  deidentified/
+    patient_0001/
+      study_2026-01-15/
+        ct_series_venous.nii.gz
+        radiology_report.txt
+        clinical_history.txt
+        metadata.json
+    patient_0002/
+      study_2026-02-03/
+        ct_series_noncontrast.nii.gz
+        radiology_report.txt
+        clinical_history.txt
+        metadata.json
+  labels/
+    patient_study_index.csv            # one row per prediction example</code></pre>
+
+        <h3>What each format is good for</h3>
+        <div class="grid two">
+          <div class="example-box">
+            <h4>DICOM example</h4>
+            <p>
+              Use DICOM when you need original scanner metadata: contrast phase description, slice thickness, pixel
+              spacing, reconstruction kernel, study date, and rescale slope/intercept. For CT, these tags explain how to
+              turn stored pixels into meaningful HU values.
+            </p>
+          </div>
+          <div class="example-box">
+            <h4>NIfTI example</h4>
+            <p>
+              Use NIfTI for model-ready 3D arrays and masks, for example <span class="mini-math">ct.nii.gz</span> and
+              <span class="mini-math">tumor_mask.nii.gz</span>. Always check that image and mask have matching shape,
+              spacing, and orientation after conversion.
+            </p>
+          </div>
+          <div class="example-box">
+            <h4>CSV/JSON example</h4>
+            <p>
+              A CSV row might contain <span class="mini-math">patient_id, study_id, image_path, impression_text,
+              age, sex, contrast_phase, label</span>. JSON is useful when metadata is nested, such as multiple lab values
+              with timestamps.
+            </p>
+          </div>
+          <div class="example-box">
+            <h4>PNG/JPEG example</h4>
+            <p>
+              PNG/JPEG is acceptable for teaching a 2D CNN or making thumbnails. It is risky for CT research because
+              exported images may encode display brightness rather than original HU values, and JPEG compression can add
+              non-medical artifacts.
+            </p>
+          </div>
+        </div>
+
+        <h3>Format failure examples</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Problem</th>
+                <th>Example</th>
+                <th>Consequence</th>
+                <th>Prevention</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Wrong series selected</td>
+                <td>Training on a localizer/scout image instead of diagnostic axial CT.</td>
+                <td>The model sees non-diagnostic images and learns shortcuts.</td>
+                <td>Filter by series description, image dimensions, slice count, and radiologist-approved protocol rules.</td>
+              </tr>
+              <tr>
+                <td>Lost HU values</td>
+                <td>Using JPEG slices exported from a viewer.</td>
+                <td>Soft-tissue density differences may be distorted or clipped.</td>
+                <td>Use DICOM or NIfTI converted from DICOM; verify intensity histograms.</td>
+              </tr>
+              <tr>
+                <td>Mask misalignment</td>
+                <td>Segmentation mask saved in a different orientation than the CT volume.</td>
+                <td>The crop may focus on the wrong anatomy.</td>
+                <td>Overlay image and mask visually after every conversion step.</td>
+              </tr>
+              <tr>
+                <td>Mixed time points</td>
+                <td>Pairing a January CT with a March oncology note.</td>
+                <td>The text may reveal future diagnosis or treatment.</td>
+                <td>Use explicit study timestamps and prediction-time rules.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>DICOM metadata and de-identification</h3>
+        <p>
+          DICOM stores pixel data plus metadata such as study date, series description, slice location, pixel spacing,
+          rescale slope/intercept, scanner manufacturer, protocol, and patient fields. For CT, rescale metadata is used
+          to convert stored pixel values into Hounsfield Units. The DICOM standard includes confidentiality profiles for
+          de-identification, and HIPAA guidance describes Safe Harbor and Expert Determination approaches for removing or
+          reducing protected health information
+          (<a href="https://dicom.nema.org/medical/dicom/current/output/html/part15.html" target="_blank" rel="noreferrer">DICOM PS3.15</a>,
+          <a href="https://www.hhs.gov/hipaa/for-professionals/privacy/special-topics/de-identification/index.html" target="_blank" rel="noreferrer">HHS HIPAA de-identification</a>).
+        </p>
+
+        <div class="callout danger">
+          <strong>Privacy warning</strong>
+          Never assume a CT file is de-identified because the filename looks anonymous. PHI can appear in DICOM tags,
+          burned-in annotations, linked reports, accession numbers, study dates, and folder names.
+        </div>
+        <a class="top-link" href="#top">Back to top</a>
+      </section>
+
+      <section id="processing" data-title="Data Processing Workflow">
+        <h2>5. Data Processing Workflow</h2>
+        <p>
+          A good pipeline makes every transformation explicit. The goal is not only to create tensors, but to preserve
+          patient identity for splitting, preserve geometry for imaging correctness, and preserve time for leakage control.
+        </p>
+
+        <div class="workflow">
+          <div class="step"><h4>Load CT</h4><p>Read DICOM series or NIfTI volumes; verify orientation, spacing, and HU conversion.</p></div>
+          <div class="step"><h4>De-identify</h4><p>Remove PHI from images, metadata, file paths, and linked text before modeling.</p></div>
+          <div class="step"><h4>Convert</h4><p>Use tools such as dcm2niix or SimpleITK to convert DICOM to NIfTI for research use.</p></div>
+          <div class="step"><h4>Resample</h4><p>Normalize voxel spacing, for example 1 x 1 x 1 mm or task-specific spacing.</p></div>
+          <div class="step"><h4>Window</h4><p>Clip HU values to useful ranges, such as lung, soft tissue, or bone windows.</p></div>
+          <div class="step"><h4>Normalize</h4><p>Scale intensities consistently after clipping; record the exact parameters.</p></div>
+          <div class="step"><h4>Crop/localize</h4><p>Focus on tumor-relevant anatomy or use masks to reduce irrelevant context.</p></div>
+          <div class="step"><h4>Prepare text</h4><p>Select allowed note sections, clean text, tokenize, and handle negation and uncertainty.</p></div>
+          <div class="step"><h4>Align</h4><p>Match CT, report, clinical note, metadata, and label by patient, study, and time window.</p></div>
+          <div class="step"><h4>Split</h4><p>Split at patient level into train, validation, and test sets before augmentation.</p></div>
+          <div class="step"><h4>Train</h4><p>Train CT-only, notes-only, and CT+notes baselines using the same patient splits.</p></div>
+          <div class="step"><h4>Evaluate</h4><p>Report patient-level metrics, calibration, subgroup performance, and external validation if available.</p></div>
+        </div>
+
+        <h3>Step details</h3>
+        <ol>
+          <li><strong>Load CT data.</strong> Use a medical image library such as SimpleITK, MONAI, TorchIO, nibabel, or pydicom. Confirm shape, spacing, orientation, and intensity range.</li>
+          <li><strong>De-identify patient information.</strong> Apply institutional de-identification rules to images and text. Keep a secure mapping table outside the modeling workspace if re-linking is allowed.</li>
+          <li><strong>Convert DICOM to NIfTI.</strong> Tools such as dcm2niix are widely used for DICOM-to-NIfTI conversion (<a href="https://github.com/rordenlab/dcm2niix" target="_blank" rel="noreferrer">dcm2niix</a>). Check conversion logs.</li>
+          <li><strong>Resample voxel spacing.</strong> Bring scans to a consistent spatial scale. Use interpolation for images and nearest-neighbor interpolation for masks.</li>
+          <li><strong>Apply HU clipping and windowing.</strong> Common windows include lung, soft tissue, and bone. Pick windows based on anatomy and tumor type.</li>
+          <li><strong>Normalize intensities.</strong> After clipping, scale to a stable range such as 0 to 1 or z-scores computed on the training set.</li>
+          <li><strong>Crop or localize anatomy.</strong> Crop around the organ, lung field, body box, or candidate lesion. This reduces memory and shortcut learning.</li>
+          <li><strong>Optionally use segmentation-assisted preprocessing.</strong> A UNet-style model or organ mask can focus the classifier, but segmentation errors can become classifier errors.</li>
+          <li><strong>Clean and tokenize notes.</strong> Choose sections allowed at prediction time, remove PHI, normalize whitespace, and tokenize with the selected language model.</li>
+          <li><strong>Handle negation and uncertainty.</strong> Rule-based tools such as NegBio were designed for negation and uncertainty in radiology reports (<a href="https://aclanthology.org/N18-3012/" target="_blank" rel="noreferrer">NegBio</a>). Transformers can learn context, but labels should still treat negation explicitly.</li>
+          <li><strong>Align scans with notes and labels.</strong> Define a prediction timestamp. Include only text and metadata available before or at that timestamp.</li>
+          <li><strong>Split at patient level.</strong> All exams from one patient must stay in only one split. This prevents the model from seeing a patient's earlier scan in training and later scan in testing.</li>
+        </ol>
+
+        <pre><code># Simplified preprocessing sketch, not production-ready code
+for patient in patients:
+    ct = load_ct(patient.study_path)              # DICOM series or NIfTI
+    ct = convert_to_hounsfield_units(ct)          # uses DICOM rescale metadata
+    ct = reorient_to_standard_axes(ct)
+    ct = resample_spacing(ct, spacing=(1.5, 1.5, 1.5))
+    ct = clip(ct, min_hu=-1000, max_hu=400)       # example lung/soft-tissue blend
+    ct = normalize_to_0_1(ct)
+    ct = crop_relevant_anatomy(ct)
+
+    text = load_allowed_notes(patient, before_or_at=patient.ct_time)
+    text = remove_phi(text)
+    text = select_sections(text, ["impression", "history"])
+    text = handle_negation_uncertainty(text)
+
+    save_example(ct, text, patient.metadata, patient.label)</code></pre>
+
+        <div class="callout warning">
+          <strong>Leakage checklist</strong>
+          Do not split by image slice. Do not let one patient appear in multiple splits. Do not include pathology,
+          discharge summary, treatment plan, billing code, or follow-up text if those occur after the prediction time.
+          Fit normalization statistics only on the training split.
+        </div>
+        <a class="top-link" href="#top">Back to top</a>
+      </section>
+
+      <section id="dl-background" data-title="Beginner Deep Learning Background">
+        <h2>6. Beginner Deep Learning Background</h2>
+
+        <div class="grid two">
+          <div class="card">
+            <h3>CNNs</h3>
+            <p>
+              A convolutional neural network learns small filters that detect local patterns such as edges, textures,
+              shapes, and lesion-like regions. Deeper layers combine local patterns into higher-level features.
+            </p>
+          </div>
+          <div class="card">
+            <h3>2D CNNs for CT slices</h3>
+            <p>
+              A 2D CNN processes one slice at a time. It is memory efficient and easy for beginners, but it may miss
+              3D context unless slice predictions are aggregated carefully.
+            </p>
+          </div>
+          <div class="card">
+            <h3>2.5D models</h3>
+            <p>
+              A 2.5D model feeds neighboring slices as channels, such as slices z-1, z, and z+1. It gives limited
+              3D context while keeping the simplicity of 2D CNNs.
+            </p>
+          </div>
+          <div class="card">
+            <h3>3D CNNs</h3>
+            <p>
+              A 3D CNN uses 3D kernels over depth, height, and width. It can learn volumetric patterns, but memory cost
+              rises quickly with volume size.
+            </p>
+          </div>
+          <div class="card">
+            <h3>Vision Transformers</h3>
+            <p>
+              A Vision Transformer splits an image or volume into patches and uses self-attention to model relationships
+              among patches. Transformers can capture long-range context, but usually need more data or pretraining than
+              small CNN baselines.
+            </p>
+          </div>
+          <div class="card">
+            <h3>Text encoders</h3>
+            <p>
+              BERT-style models convert text tokens into contextual embeddings. ClinicalBERT, BioBERT, and PubMedBERT
+              are examples trained or adapted for clinical and biomedical language.
+            </p>
+          </div>
+        </div>
+
+        <h3>Embeddings and fusion</h3>
+        <p>
+          An embedding is a learned vector representation. A CT encoder might output a 512-number image embedding. A
+          text encoder might output a 768-number text embedding. Multimodal fusion combines these vectors, sometimes
+          with metadata, before predicting a label.
+        </p>
+
+        <div class="flowline">
+          <div class="node blue">CT volume</div>
+          <div class="node blue">Image encoder</div>
+          <div class="node teal">Image embedding</div>
+          <div class="node green">Classifier</div>
+          <div class="node">Prediction</div>
+        </div>
+        <div class="flowline">
+          <div class="node amber">Report + notes</div>
+          <div class="node amber">Text encoder</div>
+          <div class="node teal">Text embedding</div>
+          <div class="node green">Classifier</div>
+          <div class="node">Prediction</div>
+        </div>
+        <a class="top-link" href="#top">Back to top</a>
+      </section>
+
+      <section id="cnn-intro" data-title="General Introduction to CNNs">
+        <h2>7. General Introduction to CNNs</h2>
+        <p>
+          A convolutional neural network, or CNN, is a neural network designed for grid-like data such as images. Instead
+          of connecting every input pixel to every neuron, a CNN learns small filters that slide across the image. The
+          same filter is reused at many positions, which makes CNNs efficient and helps them detect patterns regardless
+          of where those patterns appear.
+        </p>
+
+        <div class="edu-figure" role="img" aria-label="Diagram of convolution, feature maps, pooling, and classification">
+          <svg viewBox="0 0 960 330" xmlns="http://www.w3.org/2000/svg">
+            <rect width="960" height="330" fill="#ffffff"/>
+            <text x="34" y="38" font-size="22" font-weight="700" fill="#1e2630">CNN idea: filters turn pixels into useful features</text>
+            <g transform="translate(45 82)">
+              <rect width="130" height="130" fill="#fbfcfd" stroke="#5e6b77"/>
+              <g stroke="#d7dde3">
+                <line x1="26" y1="0" x2="26" y2="130"/><line x1="52" y1="0" x2="52" y2="130"/>
+                <line x1="78" y1="0" x2="78" y2="130"/><line x1="104" y1="0" x2="104" y2="130"/>
+                <line x1="0" y1="26" x2="130" y2="26"/><line x1="0" y1="52" x2="130" y2="52"/>
+                <line x1="0" y1="78" x2="130" y2="78"/><line x1="0" y1="104" x2="130" y2="104"/>
+              </g>
+              <circle cx="80" cy="70" r="20" fill="#fdecea" stroke="#b3261e" stroke-width="3"/>
+              <text x="18" y="168" font-size="15" fill="#405060">CT slice or crop</text>
+            </g>
+            <path d="M205 145 H280" stroke="#5e6b77" stroke-width="3" marker-end="url(#arrow-cnn)"/>
+            <g transform="translate(305 78)">
+              <rect x="0" y="0" width="70" height="70" rx="6" fill="#eaf3fb" stroke="#1f6fb2"/>
+              <rect x="22" y="22" width="70" height="70" rx="6" fill="#e7f6f7" stroke="#087f8c"/>
+              <rect x="44" y="44" width="70" height="70" rx="6" fill="#ecf6ee" stroke="#2f7d32"/>
+              <text x="-4" y="170" font-size="15" fill="#405060">Learned filters</text>
+            </g>
+            <path d="M445 145 H520" stroke="#5e6b77" stroke-width="3" marker-end="url(#arrow-cnn)"/>
+            <g transform="translate(545 78)">
+              <rect x="0" y="0" width="92" height="92" rx="6" fill="#eaf3fb" stroke="#1f6fb2"/>
+              <rect x="18" y="28" width="92" height="92" rx="6" fill="#e7f6f7" stroke="#087f8c"/>
+              <rect x="36" y="56" width="92" height="92" rx="6" fill="#ecf6ee" stroke="#2f7d32"/>
+              <text x="2" y="198" font-size="15" fill="#405060">Feature maps</text>
+            </g>
+            <path d="M705 145 H780" stroke="#5e6b77" stroke-width="3" marker-end="url(#arrow-cnn)"/>
+            <g transform="translate(805 92)">
+              <rect width="108" height="42" rx="7" fill="#fff4d8" stroke="#9a6700"/>
+              <text x="18" y="27" font-size="15" font-weight="700" fill="#6b4a00">Classifier</text>
+              <rect y="70" width="108" height="42" rx="7" fill="#fdecea" stroke="#b3261e"/>
+              <text x="15" y="97" font-size="15" font-weight="700" fill="#7f1d17">Tumor score</text>
+            </g>
+            <defs>
+              <marker id="arrow-cnn" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+                <path d="M0,0 L0,6 L9,3 z" fill="#5e6b77"/>
+              </marker>
+            </defs>
+          </svg>
+          <p class="caption">Figure: a CNN does not receive a hand-written tumor rule. It learns filters that respond to useful visual patterns.</p>
+        </div>
+
+        <h3>The CNN building blocks</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Block</th>
+                <th>Plain-language meaning</th>
+                <th>CT tumor example</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Convolution</td>
+                <td>A small learned filter scans the image and produces a feature map.</td>
+                <td>A filter may respond to round soft-tissue nodules, edges, vessels, or organ boundaries.</td>
+              </tr>
+              <tr>
+                <td>Activation</td>
+                <td>A nonlinear function, often ReLU, lets the network combine patterns in flexible ways.</td>
+                <td>Allows a model to represent combinations such as "dense border plus central low density."</td>
+              </tr>
+              <tr>
+                <td>Pooling or stride</td>
+                <td>Reduces spatial size so later layers see larger context with less memory.</td>
+                <td>Helps move from voxel-level texture to organ-level or lesion-level context.</td>
+              </tr>
+              <tr>
+                <td>Feature channels</td>
+                <td>Multiple learned maps, each sensitive to different patterns.</td>
+                <td>One channel might encode lung texture; another might encode high-density calcification-like regions.</td>
+              </tr>
+              <tr>
+                <td>Classifier head</td>
+                <td>Final layers convert learned features into a probability or class label.</td>
+                <td>Outputs tumor-related disease probability for the patient, scan, crop, or slice.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>2D, 2.5D, and 3D CNN examples</h3>
+        <div class="grid three">
+          <div class="example-box">
+            <h4>2D CNN</h4>
+            <p>
+              Input: one axial slice, such as <span class="mini-math">1 x 512 x 512</span>. Output: slice score.
+              Patient score can be the maximum or average of slice scores. This is easy to start with, but weak if the
+              label is patient-level and only a few slices show disease.
+            </p>
+          </div>
+          <div class="example-box">
+            <h4>2.5D CNN</h4>
+            <p>
+              Input: neighboring slices as channels, such as <span class="mini-math">3 x 512 x 512</span> for
+              <span class="mini-math">z-1, z, z+1</span>. It gives the network local 3D context while using ordinary 2D
+              CNN code.
+            </p>
+          </div>
+          <div class="example-box">
+            <h4>3D CNN</h4>
+            <p>
+              Input: a volume or crop, such as <span class="mini-math">1 x 96 x 160 x 160</span>. The filters are 3D,
+              so they learn depth, height, and width patterns together. This is stronger for 3D lesions but more memory
+              intensive.
+            </p>
+          </div>
+        </div>
+
+        <pre><code># Beginner PyTorch-style sketch of a 3D CNN classifier
+class TinyCT3DCNN(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.encoder = nn.Sequential(
+            nn.Conv3d(1, 16, kernel_size=3, padding=1),
+            nn.ReLU(),
+            nn.MaxPool3d(2),
+            nn.Conv3d(16, 32, kernel_size=3, padding=1),
+            nn.ReLU(),
+            nn.AdaptiveAvgPool3d(1)
+        )
+        self.classifier = nn.Linear(32, 1)
+
+    def forward(self, ct_volume):
+        features = self.encoder(ct_volume).flatten(1)
+        return self.classifier(features)</code></pre>
+
+        <div class="callout">
+          <strong>Beginner recommendation</strong>
+          Use a 2D or 2.5D CNN to learn the data pipeline first. Move to 3D only after you can prove that patient-level
+          splitting, HU preprocessing, and label alignment are correct.
+        </div>
+        <a class="top-link" href="#top">Back to top</a>
+      </section>
+
+      <section id="vit-intro" data-title="General Introduction to Vision Transformers">
+        <h2>8. General Introduction to Vision Transformers</h2>
+        <p>
+          A Vision Transformer, or ViT, adapts the Transformer idea from language modeling to images. Instead of reading
+          words, it reads image patches. Each patch becomes a token, positional information is added, and self-attention
+          lets every token compare itself with other tokens. For CT, this can be done on 2D slices or 3D volume patches.
+        </p>
+
+        <div class="edu-figure" role="img" aria-label="Diagram of Vision Transformer patching and attention">
+          <svg viewBox="0 0 960 340" xmlns="http://www.w3.org/2000/svg">
+            <rect width="960" height="340" fill="#ffffff"/>
+            <text x="34" y="38" font-size="22" font-weight="700" fill="#1e2630">Vision Transformer idea: image patches become tokens</text>
+            <g transform="translate(45 82)">
+              <rect width="150" height="150" fill="#fbfcfd" stroke="#5e6b77"/>
+              <g stroke="#d7dde3">
+                <line x1="50" y1="0" x2="50" y2="150"/><line x1="100" y1="0" x2="100" y2="150"/>
+                <line x1="0" y1="50" x2="150" y2="50"/><line x1="0" y1="100" x2="150" y2="100"/>
+              </g>
+              <circle cx="105" cy="75" r="18" fill="#fdecea" stroke="#b3261e" stroke-width="3"/>
+              <text x="10" y="188" font-size="15" fill="#405060">Slice or volume crop</text>
+            </g>
+            <path d="M220 150 H300" stroke="#5e6b77" stroke-width="3" marker-end="url(#arrow-vit)"/>
+            <g transform="translate(325 80)">
+              <rect x="0" y="0" width="58" height="38" rx="5" fill="#eaf3fb" stroke="#1f6fb2"/>
+              <rect x="70" y="0" width="58" height="38" rx="5" fill="#eaf3fb" stroke="#1f6fb2"/>
+              <rect x="140" y="0" width="58" height="38" rx="5" fill="#eaf3fb" stroke="#1f6fb2"/>
+              <rect x="35" y="60" width="58" height="38" rx="5" fill="#e7f6f7" stroke="#087f8c"/>
+              <rect x="105" y="60" width="58" height="38" rx="5" fill="#fdecea" stroke="#b3261e"/>
+              <rect x="70" y="120" width="58" height="38" rx="5" fill="#ecf6ee" stroke="#2f7d32"/>
+              <text x="12" y="200" font-size="15" fill="#405060">Patch tokens + positions</text>
+            </g>
+            <path d="M550 150 H630" stroke="#5e6b77" stroke-width="3" marker-end="url(#arrow-vit)"/>
+            <g transform="translate(655 68)">
+              <rect width="220" height="180" rx="8" fill="#f1f1fb" stroke="#5d5f9f"/>
+              <text x="40" y="38" font-size="17" font-weight="700" fill="#45477f">Transformer encoder</text>
+              <circle cx="55" cy="82" r="16" fill="#eaf3fb" stroke="#1f6fb2"/>
+              <circle cx="110" cy="82" r="16" fill="#fdecea" stroke="#b3261e"/>
+              <circle cx="165" cy="82" r="16" fill="#ecf6ee" stroke="#2f7d32"/>
+              <line x1="55" y1="82" x2="110" y2="82" stroke="#5d5f9f"/>
+              <line x1="110" y1="82" x2="165" y2="82" stroke="#5d5f9f"/>
+              <line x1="55" y1="82" x2="165" y2="82" stroke="#5d5f9f"/>
+              <rect x="52" y="125" width="116" height="34" rx="6" fill="#fff4d8" stroke="#9a6700"/>
+              <text x="75" y="148" font-size="14" font-weight="700" fill="#6b4a00">Tumor score</text>
+            </g>
+            <defs>
+              <marker id="arrow-vit" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+                <path d="M0,0 L0,6 L9,3 z" fill="#5e6b77"/>
+              </marker>
+            </defs>
+          </svg>
+          <p class="caption">Figure: ViT converts image patches into tokens and uses attention to model relationships among patches.</p>
+        </div>
+
+        <h3>How attention differs from convolution</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Idea</th>
+                <th>CNN</th>
+                <th>Vision Transformer</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Basic unit</td>
+                <td>Local filters over pixels or voxels.</td>
+                <td>Patch tokens with self-attention.</td>
+              </tr>
+              <tr>
+                <td>Local pattern bias</td>
+                <td>Strong built-in bias for edges, textures, and local shapes.</td>
+                <td>Less local bias unless added by architecture or pretraining.</td>
+              </tr>
+              <tr>
+                <td>Long-range context</td>
+                <td>Built gradually through deeper layers and pooling.</td>
+                <td>Can connect distant patches directly through attention.</td>
+              </tr>
+              <tr>
+                <td>Data need</td>
+                <td>Often works well on smaller medical datasets.</td>
+                <td>Usually benefits more from large data or self-supervised pretraining.</td>
+              </tr>
+              <tr>
+                <td>CT use case</td>
+                <td>Strong first choice for lesion or organ-crop classification.</td>
+                <td>Useful when global context, multi-region findings, or pretrained patch encoders matter.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>CT-specific ViT examples</h3>
+        <ul>
+          <li><strong>2D ViT:</strong> split one CT slice into patches, classify slice-level tumor suspicion, then aggregate slice scores.</li>
+          <li><strong>3D ViT:</strong> split a volume into 3D patches, such as <span class="mini-math">16 x 16 x 16</span> voxel cubes.</li>
+          <li><strong>Swin-style Transformer:</strong> attention operates within shifted windows, reducing memory compared with global attention over all patches.</li>
+          <li><strong>Hybrid CNN + Transformer:</strong> a CNN extracts local features, then a Transformer models long-range relationships.</li>
+        </ul>
+
+        <pre><code># Simplified ViT-style logic
+patches = split_image_into_patches(ct_slice, patch_size=16)
+tokens = linear_projection(patches)
+tokens = tokens + positional_embeddings
+encoded_tokens = transformer_encoder(tokens)
+prediction = classifier(encoded_tokens["class_token"])</code></pre>
+
+        <div class="callout warning">
+          <strong>Beginner caution</strong>
+          ViTs are not automatically better than CNNs for CT. If you have a small dataset, noisy labels, or limited GPU
+          memory, a CNN baseline may be stronger and easier to debug. Try a ViT after you have clean preprocessing and a
+          meaningful CNN comparison.
+        </div>
+        <a class="top-link" href="#top">Back to top</a>
+      </section>
+
+      <section id="model-families" data-title="Current Model Families">
+        <h2>9. Current Model Families</h2>
+        <p>
+          The model family should match the data size, label quality, GPU memory, and clinical question. Recent medical
+          AI work includes 2D CNNs, 3D CNNs, Transformer-based image encoders, clinical language models, segmentation
+          encoders, and multimodal image-text systems. Public CT-report resources such as CT-RATE have also pushed
+          image-text CT learning beyond 2D chest X-ray settings
+          (<a href="https://www.nature.com/articles/s41597-024-03182-z" target="_blank" rel="noreferrer">CT-RATE dataset paper</a>).
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Model family</th>
+                <th>Input type</th>
+                <th>Strengths</th>
+                <th>Weaknesses</th>
+                <th>Memory cost</th>
+                <th>Data requirement</th>
+                <th>Best beginner use case</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>2D ResNet / DenseNet / EfficientNet</td>
+                <td>Individual CT slices or 2D projections.</td>
+                <td>Easy to implement; ImageNet-pretrained weights; low GPU memory.</td>
+                <td>Loses 3D context; slice labels may be noisy if only patient-level labels exist.</td>
+                <td>Low</td>
+                <td>Small to medium</td>
+                <td>First CT-only baseline or slice-level candidate classifier.</td>
+              </tr>
+              <tr>
+                <td>2.5D CNN</td>
+                <td>Neighboring slices as channels.</td>
+                <td>More context than 2D; still relatively memory efficient.</td>
+                <td>Limited through-plane context; fixed number of slices.</td>
+                <td>Low to medium</td>
+                <td>Small to medium</td>
+                <td>When tumors span a few slices and memory is limited.</td>
+              </tr>
+              <tr>
+                <td>3D ResNet</td>
+                <td>3D CT crop or downsampled volume.</td>
+                <td>Learns volumetric patterns; strong general baseline.</td>
+                <td>Requires careful resizing/cropping; more memory than 2D.</td>
+                <td>Medium to high</td>
+                <td>Medium</td>
+                <td>Organ-level or lesion-crop classification.</td>
+              </tr>
+              <tr>
+                <td>3D DenseNet</td>
+                <td>3D volume or crop.</td>
+                <td>Feature reuse can help with limited data; used in medical imaging.</td>
+                <td>Can be memory heavy; architecture tuning matters.</td>
+                <td>High</td>
+                <td>Medium</td>
+                <td>When 3D context matters and GPU memory is adequate.</td>
+              </tr>
+              <tr>
+                <td>MedicalNet-style pretrained 3D CNN</td>
+                <td>3D volumes.</td>
+                <td>Uses medical 3D pretraining instead of random initialization.</td>
+                <td>Pretraining task may not match your anatomy or label.</td>
+                <td>Medium to high</td>
+                <td>Small to medium</td>
+                <td>Small medical CT dataset where training from scratch overfits.</td>
+              </tr>
+              <tr>
+                <td>Swin Transformer / 3D Swin</td>
+                <td>2D images or 3D volumes/patches.</td>
+                <td>Windowed attention scales better than global attention; strong in segmentation and 3D tasks.</td>
+                <td>More complex; usually benefits from pretraining and careful augmentation.</td>
+                <td>High</td>
+                <td>Medium to large</td>
+                <td>Advanced project after CNN baselines.</td>
+              </tr>
+              <tr>
+                <td>ViT-based medical imaging model</td>
+                <td>2D/3D patches.</td>
+                <td>Captures long-range context; compatible with self-supervised pretraining.</td>
+                <td>Data hungry; can underperform CNNs on small datasets.</td>
+                <td>Medium to high</td>
+                <td>Large or pretrained</td>
+                <td>When pretrained weights exist for similar images.</td>
+              </tr>
+              <tr>
+                <td>UNet-style encoder</td>
+                <td>Image plus segmentation mask task.</td>
+                <td>Excellent for organ or tumor segmentation; encoder features can support classification.</td>
+                <td>Needs segmentation labels or pseudo-labels; masks are expensive to annotate.</td>
+                <td>Medium to high</td>
+                <td>Medium with masks</td>
+                <td>When tumor location, size, or mask-based features matter.</td>
+              </tr>
+              <tr>
+                <td>BERT-style clinical text model</td>
+                <td>Reports, notes, note sections.</td>
+                <td>Strong contextual language features; handles clinical phrases better than bag-of-words.</td>
+                <td>Limited context length; can learn leakage from note templates.</td>
+                <td>Medium</td>
+                <td>Small to large</td>
+                <td>Notes-only baseline and text branch for fusion.</td>
+              </tr>
+              <tr>
+                <td>Image-text multimodal Transformer</td>
+                <td>Image patches plus text tokens.</td>
+                <td>Can learn direct interactions between image regions and words.</td>
+                <td>Complex, memory heavy, label hungry, harder to debug.</td>
+                <td>High to very high</td>
+                <td>Large or strongly pretrained</td>
+                <td>After CT-only, text-only, and late-fusion baselines are reliable.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p class="small">
+          Relevant references include MedicalNet for 3D medical pretraining
+          (<a href="https://github.com/Tencent/MedicalNet" target="_blank" rel="noreferrer">MedicalNet</a>),
+          the original UNet paper for biomedical segmentation
+          (<a href="https://arxiv.org/abs/1505.04597" target="_blank" rel="noreferrer">UNet</a>),
+          Swin UNETR for 3D medical segmentation
+          (<a href="https://arxiv.org/abs/2201.01266" target="_blank" rel="noreferrer">Swin UNETR</a>),
+          and ViT as the foundation for patch-based image Transformers
+          (<a href="https://arxiv.org/abs/2010.11929" target="_blank" rel="noreferrer">Vision Transformer</a>).
+        </p>
+        <a class="top-link" href="#top">Back to top</a>
+      </section>
+
+      <section id="multimodal" data-title="Multimodal Learning CT Notes">
+        <h2>10. Multimodal Learning: CT + Notes</h2>
+        <p>
+          The practical goal is to let each modality contribute what it knows. CT contributes visual evidence. Radiology
+          reports contribute expert interpretation. Clinical notes contribute symptoms, history, and care context.
+          Metadata contributes structured risk and acquisition information.
+        </p>
+
+        <h3>Inputs to combine</h3>
+        <div class="grid four">
+          <div class="card">
+            <h4>CT image embedding</h4>
+            <p>Output of a 2D, 2.5D, or 3D image encoder.</p>
+          </div>
+          <div class="card">
+            <h4>Report embedding</h4>
+            <p>Often the impression section, findings section, or both.</p>
+          </div>
+          <div class="card">
+            <h4>Clinical note embedding</h4>
+            <p>History, assessment, or allowed notes before the CT time.</p>
+          </div>
+          <div class="card">
+            <h4>Metadata vector</h4>
+            <p>Age, sex, tumor location, labs, phase, scanner protocol, cancer history.</p>
+          </div>
+        </div>
+
+        <h3>Fusion strategies</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Fusion strategy</th>
+                <th>How it works</th>
+                <th>When to use</th>
+                <th>Beginner risk</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Late fusion</td>
+                <td>Train separate CT and text models, then combine probabilities or logits.</td>
+                <td>Best first multimodal approach; easy to compare and debug.</td>
+                <td>May miss interactions between image regions and text phrases.</td>
+              </tr>
+              <tr>
+                <td>Feature concatenation</td>
+                <td>Concatenate image, text, and metadata embeddings, then train an MLP classifier.</td>
+                <td>Good second step after unimodal encoders are stable.</td>
+                <td>One strong modality can dominate unless regularized.</td>
+              </tr>
+              <tr>
+                <td>Gated fusion</td>
+                <td>A learned gate controls how much each modality contributes for each patient.</td>
+                <td>Useful when notes are missing or variable in quality.</td>
+                <td>Gate can learn shortcuts if leakage exists.</td>
+              </tr>
+              <tr>
+                <td>Cross-attention</td>
+                <td>Image tokens attend to text tokens, or text tokens attend to image tokens.</td>
+                <td>When phrases such as "right upper lobe mass" should interact with image regions.</td>
+                <td>Harder to train; memory heavy; needs careful validation.</td>
+              </tr>
+              <tr>
+                <td>Multimodal Transformer</td>
+                <td>Joint Transformer over image patches, text tokens, and sometimes metadata tokens.</td>
+                <td>Large datasets or pretrained image-text models.</td>
+                <td>Most complex and easiest to overfit on small data.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Concrete example</h3>
+        <p>
+          Suppose the CT is a chest CT, the text includes the radiology impression and clinical history, and the label is
+          whether the patient has tumor-related disease at the time of CT. A reasonable beginner design is:
+        </p>
+        <ol>
+          <li>Train a 2.5D or 3D CT encoder to predict the label from CT only.</li>
+          <li>Train a ClinicalBERT or PubMedBERT classifier on the impression plus allowed clinical history.</li>
+          <li>Freeze or lightly fine-tune both encoders and concatenate their embeddings with metadata.</li>
+          <li>Train a small MLP classifier for the final CT+notes prediction.</li>
+          <li>Compare CT-only, notes-only, metadata-only, and CT+notes performance on the same patient-level test set.</li>
+        </ol>
+
+        <pre><code># Simplified multimodal forward pass
+image_vec = ct_encoder(ct_volume)                  # shape: [batch, image_dim]
+report_vec = text_encoder(report_tokens)           # shape: [batch, text_dim]
+clinical_vec = text_encoder(history_tokens)        # can share or use separate encoder
+meta_vec = metadata_mlp(metadata_features)
+
+combined = concatenate([image_vec, report_vec, clinical_vec, meta_vec])
+prediction = classifier_mlp(combined)</code></pre>
+
+        <div class="callout">
+          <strong>Reasoning</strong>
+          Late fusion and feature concatenation are recommended before cross-attention because they provide clear
+          unimodal baselines. If CT+notes does not beat CT-only and notes-only, an advanced fusion model is unlikely to
+          solve the real problem without better labels, alignment, or data cleaning.
+        </div>
+        <a class="top-link" href="#top">Back to top</a>
+      </section>
+
+      <section id="choose-model" data-title="How to Choose a Model">
+        <h2>11. How to Choose a Model</h2>
+
+        <div class="decision">
+          <strong>Start with CT-only 2D CNN when:</strong>
+          you are learning the pipeline, GPU memory is limited, labels are patient-level, or you need a quick baseline.
+          Use slice sampling or maximum probability aggregation, but remember it is not truly volumetric.
+        </div>
+        <div class="decision">
+          <strong>Use 2.5D or 3D CNN when:</strong>
+          tumor evidence spans several slices, location and 3D shape matter, and you can crop or downsample volumes to fit memory.
+        </div>
+        <div class="decision">
+          <strong>Add clinical notes when:</strong>
+          notes are available at prediction time, the clinical question genuinely depends on history or report context,
+          and leakage controls are strong.
+        </div>
+        <div class="decision">
+          <strong>Use text-only baselines when:</strong>
+          radiology reports or notes may already contain the answer. This is not cheating if it matches the intended
+          task, but it must be explicit. Text-only performance also reveals whether CT adds incremental value.
+        </div>
+        <div class="decision">
+          <strong>Use late fusion when:</strong>
+          you want the most debuggable multimodal baseline. It works well with small datasets because each branch can be
+          trained and validated separately.
+        </div>
+        <div class="decision">
+          <strong>Use cross-attention when:</strong>
+          you have enough data or pretraining, stable unimodal baselines, and a reason to model phrase-region interactions.
+        </div>
+        <div class="decision">
+          <strong>Use pretrained models when:</strong>
+          your dataset is small, labels are noisy, or training from scratch overfits. Pretraining is not magic; it helps
+          most when the pretraining images/text resemble your target data.
+        </div>
+        <div class="decision">
+          <strong>With small datasets:</strong>
+          prefer simple models, frozen encoders, strong patient-level splits, cross-validation, data augmentation,
+          class-weighted or focal loss, and careful error review.
+        </div>
+        <div class="decision">
+          <strong>With limited GPU memory:</strong>
+          use 2D/2.5D models, smaller crops, mixed precision, gradient accumulation, or patch-based training. Avoid full
+          3D Transformers until the baseline is stable.
+        </div>
+        <div class="decision">
+          <strong>When interpretability matters:</strong>
+          use simpler models first, preserve scan geometry, evaluate heatmaps against anatomy, and compare image
+          explanations with report evidence. Do not present attention maps as proof of clinical reasoning.
+        </div>
+        <a class="top-link" href="#top">Back to top</a>
+      </section>
+
+      <section id="project" data-title="Example Project">
+        <h2>12. Example Project: Tumor Disease Detection from CT + Notes</h2>
+
+        <h3>Project definition</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Choice</th>
+                <th>Beginner version</th>
+                <th>More advanced version</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Task</td>
+                <td>Binary tumor-related disease: present vs absent.</td>
+                <td>Tumor type classification, malignant vs benign, stage group, or treatment response.</td>
+              </tr>
+              <tr>
+                <td>Image input</td>
+                <td>One CT study or one relevant series, converted to NIfTI and cropped.</td>
+                <td>Multi-phase CT, multiple series, lesion crops plus whole-organ context.</td>
+              </tr>
+              <tr>
+                <td>Note input</td>
+                <td>Radiology impression plus clinical history available before CT interpretation.</td>
+                <td>Longitudinal notes with time-window rules and section-specific encoders.</td>
+              </tr>
+              <tr>
+                <td>Labels</td>
+                <td>Patient-study label from expert review or carefully curated report/pathology criteria.</td>
+                <td>Multi-source adjudicated label with uncertainty categories and temporal outcomes.</td>
+              </tr>
+              <tr>
+                <td>Model</td>
+                <td>2.5D CNN + ClinicalBERT/PubMedBERT + late fusion.</td>
+                <td>3D CNN or Swin/ViT image encoder plus cross-attention multimodal Transformer.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Beginner workflow</h3>
+        <ol>
+          <li><strong>Define the prediction moment.</strong> Example: predict tumor-related disease using data available at the CT study time.</li>
+          <li><strong>Create a patient-study table.</strong> Columns: patient_id, study_id, CT path, report path, note path, label, date, metadata.</li>
+          <li><strong>Preprocess CT images.</strong> Convert, resample, clip HU, normalize, crop anatomy, save tensors or NIfTI.</li>
+          <li><strong>Preprocess notes.</strong> Select allowed sections, remove PHI, handle negation/uncertainty, tokenize for the text encoder.</li>
+          <li><strong>Split patients.</strong> Use patient-level train/validation/test split before model training.</li>
+          <li><strong>Train CT-only model.</strong> Start with 2D/2.5D if memory is limited; move to 3D if the baseline is stable.</li>
+          <li><strong>Train notes-only model.</strong> Use ClinicalBERT, BioBERT, PubMedBERT, or a simpler baseline such as TF-IDF plus logistic regression.</li>
+          <li><strong>Fuse features.</strong> Combine CT embedding, text embedding, and metadata vector.</li>
+          <li><strong>Evaluate and compare.</strong> Report CT-only, notes-only, metadata-only, and CT+notes metrics on the same test patients.</li>
+          <li><strong>Review errors.</strong> Inspect false negatives, false positives, note leakage, poor crops, contrast phase mismatch, and label ambiguity.</li>
+        </ol>
+
+        <pre><code># Simplified training loop outline
+for batch in train_loader:
+    ct, report_tokens, clinical_tokens, metadata, y = batch
+
+    image_vec = ct_encoder(ct)
+    report_vec = report_encoder(report_tokens).pooled_output
+    clinical_vec = note_encoder(clinical_tokens).pooled_output
+    meta_vec = metadata_encoder(metadata)
+
+    logits = fusion_classifier(concat(image_vec, report_vec, clinical_vec, meta_vec))
+    loss = binary_cross_entropy_with_logits(logits, y)
+
+    loss.backward()
+    optimizer.step()
+    optimizer.zero_grad()</code></pre>
+
+        <h3>Common mistakes and improvements</h3>
+        <div class="grid two">
+          <div class="card">
+            <h4>Mistakes</h4>
+            <ul>
+              <li>Training on slices but testing on slices from the same patient.</li>
+              <li>Using reports that directly generated the label as model input without acknowledging it.</li>
+              <li>Mixing contrast phases without recording phase.</li>
+              <li>Using PNG/JPEG exports that lost HU values.</li>
+              <li>Reporting only accuracy on imbalanced tumor labels.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h4>Improvements</h4>
+            <ul>
+              <li>Add patient-level external validation from a different scanner, hospital, or time period.</li>
+              <li>Use organ or lesion segmentation to improve crop quality.</li>
+              <li>Calibrate probabilities so risk scores match observed outcomes.</li>
+              <li>Measure performance by tumor size, phase, scanner, age, sex, and clinical subgroup.</li>
+              <li>Have clinicians review error cases and failure modes.</li>
+            </ul>
+          </div>
+        </div>
+        <a class="top-link" href="#top">Back to top</a>
+      </section>
+
+      <section id="evaluation" data-title="Evaluation and Interpretation">
+        <h2>13. Evaluation and Interpretation</h2>
+
+        <h3>Metrics</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Metric</th>
+                <th>Meaning</th>
+                <th>Why it matters</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Accuracy</td>
+                <td>Fraction of all predictions that are correct.</td>
+                <td>Can be misleading when tumor-positive cases are rare.</td>
+              </tr>
+              <tr>
+                <td>Sensitivity / recall</td>
+                <td>Among true positives, the fraction detected by the model.</td>
+                <td>Important for tumor detection because missed tumors can be clinically serious.</td>
+              </tr>
+              <tr>
+                <td>Specificity</td>
+                <td>Among true negatives, the fraction correctly called negative.</td>
+                <td>Important because too many false positives can cause unnecessary follow-up and anxiety.</td>
+              </tr>
+              <tr>
+                <td>Precision</td>
+                <td>Among predicted positives, the fraction that are truly positive.</td>
+                <td>Useful when positive predictions trigger resource-intensive review.</td>
+              </tr>
+              <tr>
+                <td>F1</td>
+                <td>Harmonic mean of precision and recall.</td>
+                <td>Useful single summary when classes are imbalanced, but it ignores true negatives.</td>
+              </tr>
+              <tr>
+                <td>ROC-AUC</td>
+                <td>Ranking performance across thresholds using sensitivity and false-positive rate.</td>
+                <td>Common, but can look optimistic when positives are rare.</td>
+              </tr>
+              <tr>
+                <td>PR-AUC</td>
+                <td>Precision-recall area under the curve.</td>
+                <td>Often more informative than ROC-AUC for rare tumor-positive labels.</td>
+              </tr>
+              <tr>
+                <td>Calibration</td>
+                <td>Whether predicted probabilities match observed risk.</td>
+                <td>A score of 0.80 should mean about 80 of 100 similar patients are positive.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Evaluation rules</h3>
+        <ul>
+          <li><strong>Evaluate at patient level.</strong> If a patient has many slices or series, aggregate predictions before calculating patient metrics.</li>
+          <li><strong>Use external validation when possible.</strong> Test on another hospital, scanner, time period, or dataset to detect distribution shift.</li>
+          <li><strong>Report confidence intervals.</strong> Small medical datasets can produce unstable estimates.</li>
+          <li><strong>Evaluate subgroups.</strong> Check tumor size, organ, contrast phase, scanner protocol, sex, age, and note availability.</li>
+          <li><strong>Separate threshold selection from testing.</strong> Pick thresholds on validation data, then freeze them for the test set.</li>
+        </ul>
+
+        <pre><code># Metric sketch
+prob = sigmoid(model_outputs)
+pred = prob &gt; chosen_threshold
+
+sensitivity = TP / (TP + FN)
+specificity = TN / (TN + FP)
+precision = TP / (TP + FP)
+f1 = 2 * precision * sensitivity / (precision + sensitivity)
+roc_auc = roc_auc_score(y_true, prob)
+pr_auc = average_precision_score(y_true, prob)</code></pre>
+
+        <h3>Interpretation methods</h3>
+        <div class="grid two">
+          <div class="card">
+            <h4>CT interpretation</h4>
+            <ul>
+              <li><strong>Grad-CAM:</strong> highlights regions that influence a CNN decision (<a href="https://arxiv.org/abs/1610.02391" target="_blank" rel="noreferrer">Grad-CAM</a>).</li>
+              <li><strong>Occlusion:</strong> hides patches or slices and observes prediction change.</li>
+              <li><strong>Integrated Gradients:</strong> attributes prediction changes from a baseline input to the actual input (<a href="https://arxiv.org/abs/1703.01365" target="_blank" rel="noreferrer">Integrated Gradients</a>).</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h4>Text interpretation</h4>
+            <ul>
+              <li><strong>Important-token analysis:</strong> identifies words or phrases that affect prediction.</li>
+              <li><strong>Attention visualization:</strong> can show where a Transformer attends, but attention is not automatically an explanation.</li>
+              <li><strong>Section ablation:</strong> removes impression, history, or assessment sections to test dependency.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="callout warning">
+          <strong>Interpretability limitation</strong>
+          Heatmaps and highlighted tokens can be useful debugging tools, but they do not prove that the model reasons like
+          a clinician. A model can highlight a tumor-like region while still relying on leakage or shortcuts elsewhere.
+        </div>
+        <p class="small">
+          Reporting guidance for prediction models is evolving; TRIPOD+AI emphasizes transparent reporting and validation
+          of AI prediction models (<a href="https://www.tripod-statement.org/tripod-ai/" target="_blank" rel="noreferrer">TRIPOD+AI</a>).
+        </p>
+        <a class="top-link" href="#top">Back to top</a>
+      </section>
+
+      <section id="roadmap" data-title="Learning Roadmap">
+        <h2>14. Learning Roadmap</h2>
+        <div class="workflow">
+          <div class="step"><h4>Understand CT</h4><p>Open DICOM/NIfTI, inspect HU values, spacing, orientation, and slices.</p></div>
+          <div class="step"><h4>Understand notes</h4><p>Read report structure, clinical note types, negation, uncertainty, and leakage risks.</p></div>
+          <div class="step"><h4>CT-only CNN</h4><p>Train a 2D or 2.5D baseline and aggregate to patient level.</p></div>
+          <div class="step"><h4>Notes-only model</h4><p>Train TF-IDF/logistic regression, then a ClinicalBERT-style baseline.</p></div>
+          <div class="step"><h4>Late fusion</h4><p>Combine CT and text probabilities or embeddings.</p></div>
+          <div class="step"><h4>Advanced fusion</h4><p>Try gated fusion or cross-attention only after baselines are solid.</p></div>
+          <div class="step"><h4>Evaluate carefully</h4><p>Check patient-level metrics, leakage, calibration, and external validation.</p></div>
+          <div class="step"><h4>Compare and interpret</h4><p>Compare CT-only, notes-only, metadata-only, and CT+notes; review failures.</p></div>
+        </div>
+
+        <div class="callout good">
+          <strong>Suggested first month</strong>
+          Week 1: load and view CT volumes. Week 2: preprocess CT and train a 2D baseline. Week 3: build a clean
+          patient-study table and notes-only baseline. Week 4: add late fusion and evaluate leakage.
+        </div>
+        <a class="top-link" href="#top">Back to top</a>
+      </section>
+
+      <section id="glossary" data-title="Glossary">
+        <h2>15. Glossary</h2>
+        <div class="glossary">
+          <div class="term"><strong>Voxel:</strong> A 3D pixel with physical size in width, height, and depth.</div>
+          <div class="term"><strong>Hounsfield Unit:</strong> CT intensity scale related to X-ray attenuation; air is about -1000 HU and water is about 0 HU.</div>
+          <div class="term"><strong>DICOM:</strong> Clinical medical imaging standard that stores image data and metadata.</div>
+          <div class="term"><strong>NIfTI:</strong> Research-friendly 3D medical image format commonly used for volumes and masks.</div>
+          <div class="term"><strong>Windowing:</strong> Clipping and displaying a CT intensity range to emphasize a tissue type.</div>
+          <div class="term"><strong>Resampling:</strong> Changing voxel spacing so scans have a consistent physical scale.</div>
+          <div class="term"><strong>Anisotropic spacing:</strong> Voxel dimensions are not equal in all directions, such as 0.8 x 0.8 x 5 mm.</div>
+          <div class="term"><strong>CNN:</strong> Neural network that uses convolution filters to learn local visual patterns.</div>
+          <div class="term"><strong>Transformer:</strong> Neural network architecture based on attention, useful for text and image patches.</div>
+          <div class="term"><strong>Embedding:</strong> Learned vector representation of an image, text, or metadata input.</div>
+          <div class="term"><strong>Clinical note:</strong> Free-text documentation written during care, such as history, progress, or assessment notes.</div>
+          <div class="term"><strong>Radiology report:</strong> Text report written by a radiologist describing imaging findings and impressions.</div>
+          <div class="term"><strong>Multimodal fusion:</strong> Combining information from multiple modalities such as CT, notes, and metadata.</div>
+          <div class="term"><strong>Late fusion:</strong> Combining predictions or embeddings from separately trained modality-specific models.</div>
+          <div class="term"><strong>Cross-attention:</strong> Attention mechanism that lets tokens from one modality attend to tokens from another modality.</div>
+          <div class="term"><strong>Data leakage:</strong> Accidental use of information during training or testing that would not be available at real prediction time.</div>
+          <div class="term"><strong>Tumor detection:</strong> Identifying whether tumor-related disease is present in imaging or patient data.</div>
+          <div class="term"><strong>External validation:</strong> Testing a model on data from a different site, time period, scanner, or population than training.</div>
+        </div>
+        <a class="top-link" href="#top">Back to top</a>
+      </section>
+
+      <section id="sources" data-title="Sources">
+        <h2>Sources and Further Reading</h2>
+        <p>
+          These sources were used to ground the guide. They include official documentation, reputable patient/education
+          material, and primary or widely cited research papers.
+        </p>
+        <ol class="source-list">
+          <li><a href="https://www.cancer.gov/about-cancer/diagnosis-staging/ct-scans-fact-sheet" target="_blank" rel="noreferrer">National Cancer Institute: CT scans and cancer diagnosis/staging</a></li>
+          <li><a href="https://www.radiologyinfo.org/en/info/bodyct" target="_blank" rel="noreferrer">RadiologyInfo: Body CT</a></li>
+          <li><a href="https://dicom.nema.org/medical/dicom/current/output/html/part15.html" target="_blank" rel="noreferrer">DICOM PS3.15: Security and de-identification profiles</a></li>
+          <li><a href="https://www.hhs.gov/hipaa/for-professionals/privacy/special-topics/de-identification/index.html" target="_blank" rel="noreferrer">HHS HIPAA de-identification guidance</a></li>
+          <li><a href="https://github.com/rordenlab/dcm2niix" target="_blank" rel="noreferrer">dcm2niix: DICOM to NIfTI converter</a></li>
+          <li><a href="https://nifti.nimh.nih.gov/" target="_blank" rel="noreferrer">NIfTI format resource</a></li>
+          <li><a href="https://docs.monai.io/" target="_blank" rel="noreferrer">MONAI documentation</a></li>
+          <li><a href="https://torchio.readthedocs.io/" target="_blank" rel="noreferrer">TorchIO documentation</a></li>
+          <li><a href="https://aclanthology.org/W19-1909/" target="_blank" rel="noreferrer">ClinicalBERT: Modeling clinical notes and hospital readmission</a></li>
+          <li><a href="https://academic.oup.com/bioinformatics/article/36/4/1234/5566506" target="_blank" rel="noreferrer">BioBERT paper</a></li>
+          <li><a href="https://aclanthology.org/2021.acl-long.385/" target="_blank" rel="noreferrer">PubMedBERT paper</a></li>
+          <li><a href="https://aclanthology.org/N18-3012/" target="_blank" rel="noreferrer">NegBio for negation and uncertainty in radiology reports</a></li>
+          <li><a href="https://github.com/Tencent/MedicalNet" target="_blank" rel="noreferrer">MedicalNet: 3D medical image pretraining</a></li>
+          <li><a href="https://arxiv.org/abs/1505.04597" target="_blank" rel="noreferrer">UNet: Convolutional Networks for Biomedical Image Segmentation</a></li>
+          <li><a href="https://arxiv.org/abs/2010.11929" target="_blank" rel="noreferrer">Vision Transformer paper</a></li>
+          <li><a href="https://arxiv.org/abs/2201.01266" target="_blank" rel="noreferrer">Swin UNETR paper</a></li>
+          <li><a href="https://www.nature.com/articles/s41597-024-03182-z" target="_blank" rel="noreferrer">CT-RATE: CT volumes and radiology text reports</a></li>
+          <li><a href="https://arxiv.org/abs/2203.05557" target="_blank" rel="noreferrer">ConVIRT: medical image-text representation learning</a></li>
+          <li><a href="https://arxiv.org/abs/2210.10163" target="_blank" rel="noreferrer">MedCLIP: contrastive learning from unpaired medical images and text</a></li>
+          <li><a href="https://arxiv.org/abs/1610.02391" target="_blank" rel="noreferrer">Grad-CAM paper</a></li>
+          <li><a href="https://arxiv.org/abs/1703.01365" target="_blank" rel="noreferrer">Integrated Gradients paper</a></li>
+          <li><a href="https://www.tripod-statement.org/tripod-ai/" target="_blank" rel="noreferrer">TRIPOD+AI reporting guidance</a></li>
+        </ol>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const filter = document.getElementById("filter");
+    const searchCount = document.getElementById("search-count");
+    const navLinks = Array.from(document.querySelectorAll("#toc a"));
+    const sections = Array.from(document.querySelectorAll("main section"));
+    const sectionById = new Map(sections.map((section) => [section.id, section]));
+
+    filter.addEventListener("input", () => {
+      const q = filter.value.trim().toLowerCase();
+      let visibleCount = 0;
+
+      sections.forEach((section) => {
+        const haystack = `${section.dataset.title || ""} ${section.innerText}`.toLowerCase();
+        const matches = !q || haystack.includes(q);
+        section.hidden = !matches;
+        if (matches && q) visibleCount += 1;
+      });
+
+      navLinks.forEach((link) => {
+        const id = link.getAttribute("href")?.slice(1);
+        const target = sectionById.get(id);
+        const text = link.textContent.toLowerCase();
+        const matches = !q || text.includes(q) || (target && !target.hidden);
+        link.style.display = matches ? "" : "none";
+      });
+
+      searchCount.textContent = q ? `${visibleCount} matching section${visibleCount === 1 ? "" : "s"}` : "";
+    });
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        navLinks.forEach((link) => link.classList.remove("active"));
+        const active = document.querySelector(`#toc a[href="#${entry.target.id}"]`);
+        if (active) active.classList.add("active");
+      });
+    }, { rootMargin: "-30% 0px -60% 0px", threshold: 0.01 });
+
+    sections.forEach((section) => observer.observe(section));
+  </script>
+</body>
+</html>
